@@ -1,10 +1,14 @@
 package com.retro.lacartoons
 
 import android.annotation.SuppressLint
+import android.graphics.Color
+import android.net.http.SslError
 import android.os.Bundle
 import android.view.View
+import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -22,19 +26,28 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
+        webView.setBackgroundColor(Color.BLACK)
         setContentView(webView)
 
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
-            setSupportMultipleWindows(false) // Evita que se abran pestañas emergentes
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            setSupportMultipleWindows(false)
             userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         }
 
         webView.webViewClient = object : WebViewClient() {
+            // Permite certificados SSL antiguos sin quedarse en blanco
+            @SuppressLint("WebViewClientOnReceivedSslError")
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                handler?.proceed()
+            }
+
             // Solo evita salir de lacartoons.com al tocar un anuncio
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
@@ -51,7 +64,6 @@ class MainActivity : AppCompatActivity() {
                             for (var i = 0; i < divs.length; i++) {
                                 var estilo = window.getComputedStyle(divs[i]);
                                 var texto = divs[i].innerText || '';
-                                // Solo oculta cuadros flotantes que tengan texto de promociones y NO contengan el video
                                 if ((estilo.position === 'fixed' || estilo.position === 'sticky') && 
                                     !divs[i].querySelector('video') && 
                                     !divs[i].querySelector('iframe') &&
@@ -100,6 +112,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        // Recuerda agregar www. después de https://
         webView.loadUrl("https://www.lacartoons.com")
     }
 }
