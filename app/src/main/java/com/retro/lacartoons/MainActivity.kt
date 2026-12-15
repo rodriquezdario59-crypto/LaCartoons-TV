@@ -4,11 +4,12 @@ import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
@@ -31,39 +32,22 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
 
-        // Volvemos a la regla exacta de la primera versión que SÍ te cargó
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
-                return if (url.contains("lacartoons.com")) {
-                    false
-                } else {
-                    true
-                }
+                return !url.contains("lacartoons.com")
             }
 
-            // Oculta solo el cuadro blanco de abajo ("Tu bono ha sido aprobado")
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                val limpiar = """
-                    setInterval(function() {
-                        var nodos = document.querySelectorAll('div, iframe');
-                        for (var i = 0; i < nodos.length; i++) {
-                            var txt = nodos[i].innerText || '';
-                            if (txt.includes('bono') || txt.includes('Felicitaciones')) {
-                                nodos[i].style.display = 'none';
-                            }
-                        }
-                    }, 1000);
-                """.trimIndent()
-                view?.evaluateJavascript(limpiar, null)
+            // Si algo falla al cargar, nos mostrará un aviso abajo en la pantalla
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                if (request?.isForMainFrame == true) {
+                    Toast.makeText(this@MainActivity, "Error: ${error?.description}", Toast.LENGTH_LONG).show()
+                }
             }
         }
 
-        // Pantalla completa en el reproductor
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (customView != null) {
@@ -84,7 +68,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Botón atrás
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (customView != null) {
@@ -97,7 +80,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Ponemos exactamente la misma dirección con la que te abrió la primera vez
+        // Recuerda escribir www. después de https:// y /serie/capitulo/5853?t=1 al final
         webView.loadUrl("https://www.lacartoons.com")
     }
 }
