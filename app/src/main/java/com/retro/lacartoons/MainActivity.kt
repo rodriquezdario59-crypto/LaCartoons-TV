@@ -100,6 +100,6 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        webView.loadUrl("https://lacartoons.com")
+        webView.loadUrl("https://www.lacartoons.com")
     }
 }
