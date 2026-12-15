@@ -1,11 +1,8 @@
 package com.retro.lacartoons
 
 import android.annotation.SuppressLint
-import android.graphics.Color
-import android.net.http.SslError
 import android.os.Bundle
 import android.view.View
-import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -26,59 +23,47 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         webView = WebView(this)
-        webView.setBackgroundColor(Color.BLACK)
         setContentView(webView)
 
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            setSupportMultipleWindows(false)
-            userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         }
 
+        // Volvemos a la regla exacta de la primera versión que SÍ te cargó
         webView.webViewClient = object : WebViewClient() {
-            // Permite certificados SSL antiguos sin quedarse en blanco
-            @SuppressLint("WebViewClientOnReceivedSslError")
-            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                handler?.proceed()
-            }
-
-            // Solo evita salir de lacartoons.com al tocar un anuncio
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val url = request?.url?.toString() ?: return false
-                return !url.contains("lacartoons.com")
+                return if (url.contains("lacartoons.com")) {
+                    false
+                } else {
+                    true
+                }
             }
 
-            // Oculta visualmente solo los carteles flotantes sin romper el reproductor
+            // Oculta solo el cuadro blanco de abajo ("Tu bono ha sido aprobado")
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                val ocultarBannersJS = """
-                    javascript:(function() {
-                        setInterval(function() {
-                            var divs = document.querySelectorAll('div, aside');
-                            for (var i = 0; i < divs.length; i++) {
-                                var estilo = window.getComputedStyle(divs[i]);
-                                var texto = divs[i].innerText || '';
-                                if ((estilo.position === 'fixed' || estilo.position === 'sticky') && 
-                                    !divs[i].querySelector('video') && 
-                                    !divs[i].querySelector('iframe') &&
-                                    (texto.includes('bono') || texto.includes('Felicitaciones') || texto.includes('aprobado'))) {
-                                    divs[i].style.display = 'none';
-                                }
+                val limpiar = """
+                    setInterval(function() {
+                        var nodos = document.querySelectorAll('div, iframe');
+                        for (var i = 0; i < nodos.length; i++) {
+                            var txt = nodos[i].innerText || '';
+                            if (txt.includes('bono') || txt.includes('Felicitaciones')) {
+                                nodos[i].style.display = 'none';
                             }
-                        }, 1500);
-                    })()
+                        }
+                    }, 1000);
                 """.trimIndent()
-                view?.evaluateJavascript(ocultarBannersJS, null)
+                view?.evaluateJavascript(limpiar, null)
             }
         }
 
-        // Habilita la pantalla completa en el reproductor
+        // Pantalla completa en el reproductor
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (customView != null) {
@@ -99,7 +84,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Botón atrás del teléfono
+        // Botón atrás
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (customView != null) {
@@ -112,7 +97,7 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // Recuerda agregar www. después de https://
+        // Ponemos exactamente la misma dirección con la que te abrió la primera vez
         webView.loadUrl("https://www.lacartoons.com")
     }
 }
